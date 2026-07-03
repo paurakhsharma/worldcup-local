@@ -241,6 +241,8 @@ Third-place teams that advanced: Bosnia & Herzegovina (B), Paraguay (D), Ecuador
 | Jul 01 16:00 | England | DR Congo | 2-1 |
 | Jul 01 20:00 | Belgium | Senegal | 3-2 (aet) |
 | Jul 02 00:00 | USA | Bosnia & Herzegovina | 2-0 |
+| Jul 02 19:00 | Spain | Austria | 3-0 |
+| Jul 02 23:00 | Portugal | Croatia | 2-1 |
 
 **R16 matchups confirmed from R32 winners:**
 
@@ -250,6 +252,7 @@ Third-place teams that advanced: Bosnia & Herzegovina (B), Paraguay (D), Ecuador
 | Jul 04 21:00 | Paraguay | France | Lincoln Financial Field |
 | Jul 05 20:00 | Brazil | Norway | MetLife Stadium |
 | Jul 06 00:00 | Mexico | England | Estadio Azteca |
+| Jul 06 19:00 | Portugal | Spain | AT&T Stadium |
 | Jul 07 00:00 | Belgium | USA | Lumen Field |
 
 ### How to fetch knockout stage data
