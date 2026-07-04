@@ -246,6 +246,7 @@ Third-place teams that advanced: Bosnia & Herzegovina (B), Paraguay (D), Ecuador
 | Jul 03 03:00 | Switzerland | Algeria | 2-0 |
 | Jul 03 18:00 | Australia | Egypt | 1-1 (2-4 pen) |
 | Jul 03 22:00 | Argentina | Cape Verde | 3-2 (aet) |
+| Jul 04 01:30 | Colombia | Ghana | 1-0 |
 
 **R16 matchups confirmed from R32 winners:**
 
@@ -258,7 +259,7 @@ Third-place teams that advanced: Bosnia & Herzegovina (B), Paraguay (D), Ecuador
 | Jul 06 19:00 | Portugal | Spain | AT&T Stadium |
 | Jul 07 00:00 | Belgium | USA | Lumen Field |
 | Jul 07 16:00 | Argentina | Egypt | Mercedes-Benz Stadium |
-| Jul 07 20:00 | Switzerland | R32 M16 Winner | BC Place |
+| Jul 07 20:00 | Switzerland | Colombia | BC Place |
 
 ### How to fetch knockout stage data
 
