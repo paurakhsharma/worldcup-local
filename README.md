@@ -227,7 +227,7 @@ Match tuple schema (8 elements):
 
 Third-place teams that advanced: Bosnia & Herzegovina (B), Paraguay (D), Ecuador (E), Sweden (F), Senegal (I), Algeria (J), DR Congo (K), Ghana (L).
 
-**R32 results (through Jul 2 2026):**
+**R32 results (through Jul 3 2026):**
 
 | Date UTC | Home | Away | Score |
 |----------|------|------|-------|
@@ -243,6 +243,9 @@ Third-place teams that advanced: Bosnia & Herzegovina (B), Paraguay (D), Ecuador
 | Jul 02 00:00 | USA | Bosnia & Herzegovina | 2-0 |
 | Jul 02 19:00 | Spain | Austria | 3-0 |
 | Jul 02 23:00 | Portugal | Croatia | 2-1 |
+| Jul 03 03:00 | Switzerland | Algeria | 2-0 |
+| Jul 03 18:00 | Australia | Egypt | 1-1 (2-4 pen) |
+| Jul 03 22:00 | Argentina | Cape Verde | 3-2 (aet) |
 
 **R16 matchups confirmed from R32 winners:**
 
@@ -254,6 +257,8 @@ Third-place teams that advanced: Bosnia & Herzegovina (B), Paraguay (D), Ecuador
 | Jul 06 00:00 | Mexico | England | Estadio Azteca |
 | Jul 06 19:00 | Portugal | Spain | AT&T Stadium |
 | Jul 07 00:00 | Belgium | USA | Lumen Field |
+| Jul 07 16:00 | Argentina | Egypt | Mercedes-Benz Stadium |
+| Jul 07 20:00 | Switzerland | R32 M16 Winner | BC Place |
 
 ### How to fetch knockout stage data
 
