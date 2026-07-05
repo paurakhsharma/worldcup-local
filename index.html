@@ -2776,8 +2776,26 @@ function renderBracket() {
     const res = parseMatchResult(score, t1, t2);
     if (res) matchResult[ci] = res;
   });
+  const r16m = M.filter(m => m[5] === 'R16');
+  const qfm  = M.filter(m => m[5] === 'QF');
+  const r16Result = {};
+  r16m.forEach((match, i) => {
+    const [, t1, t2, , , , , score] = match;
+    const res = parseMatchResult(score, t1, t2);
+    if (res) r16Result[i] = res;
+  });
+  const qfKnown = qfm.map(match => {
+    const [, t1, t2, , , , , score] = match;
+    const known = !!(FLAG[t1] && FLAG[t2]);
+    const res = parseMatchResult(score, t1, t2);
+    return { t1, t2, known, res, match };
+  });
+  const qfSlot = (qi, team) => A(8 * qi + (team === qfKnown[qi].t1 ? 2.5 : 4.5));
+
   // Store globally so tooltip functions can access
   window._bracketResults = matchResult;
+  window._bracketR16Results = r16Result;
+  window._bracketQF = qfKnown;
   window._bracketORD = ORD;
 
   // Helper: trim line endpoints to circle edges
@@ -2807,23 +2825,59 @@ function renderBracket() {
   }
   // R32 connectors → R16 junctions
   for (let i = 0; i < 8; i++) {
-    const am1=A(4*i+0.5), am2=A(4*i+2.5), aj=A(4*i+1.5);
-    const r1a = matchResult[2*i]   ? WR+2+RBUF : DOT;
-    const r1b = matchResult[2*i+1] ? WR+2+RBUF : DOT;
-    p.push(ln(tl(px(MD_R,am1),py(MD_R,am1), px(R16,aj),py(R16,aj), r1a, DOT16), 1.3, 0.7));
-    p.push(ln(tl(px(MD_R,am2),py(MD_R,am2), px(R16,aj),py(R16,aj), r1b, DOT16), 1.3, 0.7));
+    const am1 = A(4*i+0.5), am2 = A(4*i+2.5), aj = A(4*i+1.5);
+    const r16res = r16Result[i];
+    const endR = r16res ? WR+2+RBUF : DOT16;
+    [[am1, 2*i], [am2, 2*i+1]].forEach(([am, ci]) => {
+      const res = matchResult[ci];
+      const startR = res ? WR+2+RBUF : DOT;
+      const bright = r16res && res && r16res.winner === res.winner;
+      const style = res
+        ? (r16res ? (bright ? [2.2, 0.95, '#f0c860'] : [1, 0.3, '#5a5040']) : [1.3, 0.7])
+        : [1.3, 0.7];
+      p.push(ln(tl(px(MD_R, am), py(MD_R, am), px(R16, aj), py(R16, aj), startR, endR), style[0], style[1], style[2]));
+    });
   }
   // R16 → QF
   for (let i = 0; i < 4; i++) {
-    const aj1=A(8*i+1.5), aj2=A(8*i+5.5), aqf=A(8*i+3.5);
-    p.push(ln(tl(px(R16,aj1),py(R16,aj1), px(QF,aqf),py(QF,aqf), DOT16, DOT_QF), 1.4, 0.72));
-    p.push(ln(tl(px(R16,aj2),py(R16,aj2), px(QF,aqf),py(QF,aqf), DOT16, DOT_QF), 1.4, 0.72));
+    const aj1 = A(8 * i + 1.5), aj2 = A(8 * i + 5.5), aqf = A(8 * i + 3.5);
+    const qf = qfKnown[i];
+    const endQF = qf?.res ? WR + 2 + RBUF : DOT_QF;
+    [[aj1, 2 * i], [aj2, 2 * i + 1]].forEach(([aj, ri]) => {
+      const res = r16Result[ri];
+      const startR = res ? WR + 2 + RBUF : DOT16;
+      let tx, ty, endR;
+      if (qf?.res) {
+        tx = px(QF, aqf); ty = py(QF, aqf); endR = endQF;
+      } else if (qf?.known && res) {
+        const slot = qfSlot(i, res.winner);
+        tx = px(QF, slot); ty = py(QF, slot); endR = WR + 2 + RBUF;
+      } else {
+        tx = px(QF, aqf); ty = py(QF, aqf); endR = DOT_QF;
+      }
+      const bright = res && (!qf?.res || qf.res.winner === res.winner);
+      const style = res
+        ? (bright ? [2.2, 0.95, '#f0c860'] : [1, 0.3, '#5a5040'])
+        : [1.4, 0.72];
+      p.push(ln(tl(px(R16, aj), py(R16, aj), tx, ty, startR, endR), style[0], style[1], style[2]));
+    });
   }
   // QF → SF
   for (let i = 0; i < 2; i++) {
-    const aqf1=A(16*i+3.5), aqf2=A(16*i+11.5), asf=A(16*i+7.5);
-    p.push(ln(tl(px(QF,aqf1),py(QF,aqf1), px(SF,asf),py(SF,asf), DOT_QF, DOT_SF), 1.5, 0.75));
-    p.push(ln(tl(px(QF,aqf2),py(QF,aqf2), px(SF,asf),py(SF,asf), DOT_QF, DOT_SF), 1.5, 0.75));
+    const aqf1 = A(16*i+3.5), aqf2 = A(16*i+11.5), asf = A(16*i+7.5);
+    [[2*i, aqf1], [2*i+1, aqf2]].forEach(([qi, aqfCenter]) => {
+      const qf = qfKnown[qi];
+      if (qf?.res) {
+        p.push(ln(tl(px(QF, aqfCenter), py(QF, aqfCenter), px(SF, asf), py(SF, asf), WR+2+RBUF, DOT_SF), 1.5, 0.75));
+      } else if (qf?.known) {
+        [qf.t1, qf.t2].forEach(team => {
+          const slot = qfSlot(qi, team);
+          p.push(ln(tl(px(QF, slot), py(QF, slot), px(SF, asf), py(SF, asf), WR+2+RBUF, DOT_SF), 1.5, 0.75));
+        });
+      } else {
+        p.push(ln(tl(px(QF, aqfCenter), py(QF, aqfCenter), px(SF, asf), py(SF, asf), DOT_QF, DOT_SF), 1.5, 0.75));
+      }
+    });
   }
   // SF → trophy
   for (let i = 0; i < 2; i++) {
@@ -2836,9 +2890,11 @@ function renderBracket() {
     const am = A(2*ci+0.5);
     const cx2 = px(MD_R,am), cy2 = py(MD_R,am);
     const res = matchResult[ci];
+    const r16Done = r16Result[Math.floor(ci / 2)];
     if (res) {
       const wcc = CC[res.winner];
-      p.push(`<g style="cursor:pointer" onmouseenter="showWinnerTip(event,${ci})" onmouseleave="hideBracketTip()" onclick="showWinnerTip(event,${ci})">`);
+      const moved = r16Done ? '0.16' : '1';
+      p.push(`<g style="cursor:pointer;opacity:${moved}" onmouseenter="showWinnerTip(event,${ci})" onmouseleave="hideBracketTip()" onclick="showWinnerTip(event,${ci})">`);
       p.push(`<circle cx="${f(cx2)}" cy="${f(cy2)}" r="${WR+2}" fill="#1e1608" stroke="${LC}" stroke-width="2"/>`);
       if (wcc) p.push(`<image href="https://flagcdn.com/w80/${wcc}.png" x="${f(cx2-WR)}" y="${f(cy2-WR)}" width="${2*WR}" height="${2*WR}" clip-path="url(#fc)" preserveAspectRatio="xMidYMid slice"/>`);
       p.push(`</g>`);
@@ -2848,11 +2904,43 @@ function renderBracket() {
   }
   for (let i = 0; i < 8; i++) {
     const aj = A(4*i+1.5);
-    p.push(`<circle cx="${f(px(R16,aj))}" cy="${f(py(R16,aj))}" r="5.5" fill="${LC}" opacity="0.9"/>`);
+    const res = r16Result[i];
+    const qf = qfKnown[Math.floor(i / 2)];
+    const onQfRing = qf?.known && res && (res.winner === qf.t1 || res.winner === qf.t2);
+    if (res && !onQfRing) {
+      const wcc = CC[res.winner];
+      p.push(`<g style="cursor:pointer" onmouseenter="showR16JunctionTip(event,${i})" onmouseleave="hideBracketTip()" onclick="showR16JunctionTip(event,${i})">`);
+      p.push(`<circle cx="${f(px(R16,aj))}" cy="${f(py(R16,aj))}" r="${WR+2}" fill="#1e1608" stroke="${LC}" stroke-width="2"/>`);
+      if (wcc) p.push(`<image href="https://flagcdn.com/w80/${wcc}.png" x="${f(px(R16,aj)-WR)}" y="${f(py(R16,aj)-WR)}" width="${2*WR}" height="${2*WR}" clip-path="url(#fc)" preserveAspectRatio="xMidYMid slice"/>`);
+      p.push(`</g>`);
+    } else if (onQfRing) {
+      p.push(`<circle cx="${f(px(R16,aj))}" cy="${f(py(R16,aj))}" r="5.5" fill="${LC}" opacity="0.35"/>`);
+    } else {
+      p.push(`<circle cx="${f(px(R16,aj))}" cy="${f(py(R16,aj))}" r="5.5" fill="${LC}" opacity="0.9"/>`);
+    }
   }
   for (let i = 0; i < 4; i++) {
+    const qf = qfKnown[i];
     const aqf = A(8*i+3.5);
-    p.push(`<circle cx="${f(px(QF,aqf))}" cy="${f(py(QF,aqf))}" r="6" fill="${LC}" opacity="0.9"/>`);
+    if (qf?.res) {
+      const wcc = CC[qf.res.winner];
+      p.push(`<g style="cursor:pointer" onmouseenter="showQfBracketTip(event,${i})" onmouseleave="hideBracketTip()" onclick="showQfBracketTip(event,${i})">`);
+      p.push(`<circle cx="${f(px(QF,aqf))}" cy="${f(py(QF,aqf))}" r="${WR+2}" fill="#1e1608" stroke="${LC}" stroke-width="2"/>`);
+      if (wcc) p.push(`<image href="https://flagcdn.com/w80/${wcc}.png" x="${f(px(QF,aqf)-WR)}" y="${f(py(QF,aqf)-WR)}" width="${2*WR}" height="${2*WR}" clip-path="url(#fc)" preserveAspectRatio="xMidYMid slice"/>`);
+      p.push(`</g>`);
+    } else if (qf?.known) {
+      [[qf.t1, 8*i+2.5], [qf.t2, 8*i+4.5]].forEach(([team, slot]) => {
+        const a = A(slot);
+        const tx = px(QF, a), ty = py(QF, a);
+        const wcc = CC[team];
+        p.push(`<g style="cursor:pointer" onmouseenter="showQfBracketTip(event,${i})" onmouseleave="hideBracketTip()" onclick="showQfBracketTip(event,${i})">`);
+        p.push(`<circle cx="${f(tx)}" cy="${f(ty)}" r="${WR+2}" fill="#1e1608" stroke="${LC}" stroke-width="2"/>`);
+        if (wcc) p.push(`<image href="https://flagcdn.com/w80/${wcc}.png" x="${f(tx-WR)}" y="${f(ty-WR)}" width="${2*WR}" height="${2*WR}" clip-path="url(#fc)" preserveAspectRatio="xMidYMid slice"/>`);
+        p.push(`</g>`);
+      });
+    } else {
+      p.push(`<circle cx="${f(px(QF,aqf))}" cy="${f(py(QF,aqf))}" r="6" fill="${LC}" opacity="0.9"/>`);
+    }
   }
   for (let i = 0; i < 2; i++) {
     const asf = A(16*i+7.5);
@@ -3003,6 +3091,65 @@ function showWinnerTip(evt, ci) {
     <div class="match-tip-meta">
       <span class="match-tip-date">${r16 ? fmtDate(r16[0])+' · '+fmtTime(r16[0]) : 'Date TBD'}</span><br>
       ${r16 ? r16[3]+', '+r16[4] : ''}
+    </div>`;
+  document.getElementById('matchTip').style.display = 'block';
+  moveBracketTip(evt);
+}
+
+function showR16JunctionTip(evt, ri) {
+  const r16m = M.filter(m => m[5] === 'R16');
+  const match = r16m[ri];
+  if (!match) return;
+  const [utc, t1, t2, venue, city, , , score] = match;
+  const f1 = FLAG[t1] || '', f2 = FLAG[t2] || '';
+  const scoreEl = score != null
+    ? `<span class="match-tip-score">${score}</span>`
+    : `<span class="match-tip-vs">VS</span>`;
+  document.getElementById('matchTip').innerHTML = `
+    <div class="match-tip-round">Round of 16</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0">
+      <div style="display:flex;align-items:center;gap:7px">
+        <span style="font-size:1.4rem;flex-shrink:0">${f1}</span>
+        <strong style="white-space:nowrap">${t1}</strong>
+      </div>
+      ${scoreEl}
+      <div style="display:flex;align-items:center;gap:7px;justify-content:flex-end">
+        <strong style="white-space:nowrap">${t2}</strong>
+        <span style="font-size:1.4rem;flex-shrink:0">${f2}</span>
+      </div>
+    </div>
+    <div class="match-tip-meta">
+      <span class="match-tip-date">${fmtDate(utc)} · ${fmtTime(utc)}</span><br>
+      ${venue}, ${city}
+    </div>`;
+  document.getElementById('matchTip').style.display = 'block';
+  moveBracketTip(evt);
+}
+
+function showQfBracketTip(evt, qi) {
+  const qf = (window._bracketQF || [])[qi];
+  if (!qf) return;
+  const [utc, t1, t2, venue, city, , , score] = qf.match;
+  const f1 = FLAG[t1] || '', f2 = FLAG[t2] || '';
+  const scoreEl = score != null
+    ? `<span class="match-tip-score">${score}</span>`
+    : `<span class="match-tip-vs">VS</span>`;
+  document.getElementById('matchTip').innerHTML = `
+    <div class="match-tip-round">Quarter-Final</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0">
+      <div style="display:flex;align-items:center;gap:7px">
+        <span style="font-size:1.4rem;flex-shrink:0">${f1}</span>
+        <strong style="white-space:nowrap">${t1}</strong>
+      </div>
+      ${scoreEl}
+      <div style="display:flex;align-items:center;gap:7px;justify-content:flex-end">
+        <strong style="white-space:nowrap">${t2}</strong>
+        <span style="font-size:1.4rem;flex-shrink:0">${f2}</span>
+      </div>
+    </div>
+    <div class="match-tip-meta">
+      <span class="match-tip-date">${fmtDate(utc)} · ${fmtTime(utc)}</span><br>
+      ${venue}, ${city}
     </div>`;
   document.getElementById('matchTip').style.display = 'block';
   moveBracketTip(evt);
