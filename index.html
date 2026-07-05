@@ -2790,7 +2790,10 @@ function renderBracket() {
     const res = parseMatchResult(score, t1, t2);
     return { t1, t2, known, res, match };
   });
-  const qfSlot = (qi, team) => A(8 * qi + (team === qfKnown[qi].t1 ? 2.5 : 4.5));
+  // Slot is keyed by which R16 half (aj1=0 / aj2=1) a team advanced from,
+  // not by t1/t2 order in the QF row — those don't necessarily match the
+  // bracket geometry and swapping them crosses the connector lines.
+  const qfHalfSlot = (qi, half) => A(8 * qi + (half === 0 ? 2.5 : 4.5));
 
   // Store globally so tooltip functions can access
   window._bracketResults = matchResult;
@@ -2850,7 +2853,7 @@ function renderBracket() {
       if (qf?.res) {
         tx = px(QF, aqf); ty = py(QF, aqf); endR = endQF;
       } else if (qf?.known && res) {
-        const slot = qfSlot(i, res.winner);
+        const slot = qfHalfSlot(i, ri % 2);
         tx = px(QF, slot); ty = py(QF, slot); endR = WR + 2 + RBUF;
       } else {
         tx = px(QF, aqf); ty = py(QF, aqf); endR = DOT_QF;
@@ -2870,8 +2873,8 @@ function renderBracket() {
       if (qf?.res) {
         p.push(ln(tl(px(QF, aqfCenter), py(QF, aqfCenter), px(SF, asf), py(SF, asf), WR+2+RBUF, DOT_SF), 1.5, 0.75));
       } else if (qf?.known) {
-        [qf.t1, qf.t2].forEach(team => {
-          const slot = qfSlot(qi, team);
+        [0, 1].forEach(half => {
+          const slot = qfHalfSlot(qi, half);
           p.push(ln(tl(px(QF, slot), py(QF, slot), px(SF, asf), py(SF, asf), WR+2+RBUF, DOT_SF), 1.5, 0.75));
         });
       } else {
@@ -2929,7 +2932,9 @@ function renderBracket() {
       if (wcc) p.push(`<image href="https://flagcdn.com/w80/${wcc}.png" x="${f(px(QF,aqf)-WR)}" y="${f(py(QF,aqf)-WR)}" width="${2*WR}" height="${2*WR}" clip-path="url(#fc)" preserveAspectRatio="xMidYMid slice"/>`);
       p.push(`</g>`);
     } else if (qf?.known) {
-      [[qf.t1, 8*i+2.5], [qf.t2, 8*i+4.5]].forEach(([team, slot]) => {
+      const teamA = r16Result[2*i]   ? r16Result[2*i].winner   : qf.t1;
+      const teamB = r16Result[2*i+1] ? r16Result[2*i+1].winner : qf.t2;
+      [[teamA, 8*i+2.5], [teamB, 8*i+4.5]].forEach(([team, slot]) => {
         const a = A(slot);
         const tx = px(QF, a), ty = py(QF, a);
         const wcc = CC[team];
