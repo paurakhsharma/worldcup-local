@@ -261,6 +261,25 @@ Third-place teams that advanced: Bosnia & Herzegovina (B), Paraguay (D), Ecuador
 | Jul 07 16:00 | Argentina | Egypt | Mercedes-Benz Stadium |
 | Jul 07 20:00 | Switzerland | Colombia | BC Place |
 
+**R16 results (through Jul 6 2026):**
+
+| Date UTC | Home | Away | Score |
+|----------|------|------|-------|
+| Jul 04 17:00 | Canada | Morocco | 0-3 |
+| Jul 04 21:00 | Paraguay | France | 0-1 |
+| Jul 05 20:00 | Brazil | Norway | 1-2 |
+| Jul 06 00:00 | Mexico | England | 2-3 |
+| Jul 06 19:00 | Portugal | Spain | 0-1 |
+| Jul 07 00:00 | Belgium | USA | 4-1 |
+
+**QF matchups confirmed from R16 winners:**
+
+| Date UTC | Home | Away | Venue |
+|----------|------|------|-------|
+| Jul 09 20:00 | France | Morocco | Gillette Stadium |
+| Jul 10 19:00 | Spain | Belgium | SoFi Stadium |
+| Jul 11 21:00 | Norway | England | Hard Rock Stadium |
+
 ### How to fetch knockout stage data
 
 Single page fetch — no section API needed:
