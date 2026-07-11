@@ -2240,17 +2240,17 @@ const M = [
 ["2026-07-04T01:30Z","Colombia","Ghana","Arrowhead Stadium","Kansas City","R32",0,"1-0"],
 ["2026-07-04T17:00Z","Canada","Morocco","NRG Stadium","Houston","R16",0,"0-3"],
 ["2026-07-04T21:00Z","Paraguay","France","Lincoln Financial Field","Philadelphia","R16",0,"0-1"],
-["2026-07-06T19:00Z","Portugal","Spain","AT&T Stadium","Arlington","R16",0,null],
-["2026-07-07T00:00Z","Belgium","USA","Lumen Field","Seattle","R16",0,null],
+["2026-07-06T19:00Z","Portugal","Spain","AT&T Stadium","Arlington","R16",0,"0-1"],
+["2026-07-07T00:00Z","Belgium","USA","Lumen Field","Seattle","R16",0,"4-1"],
 ["2026-07-05T20:00Z","Brazil","Norway","MetLife Stadium","New Jersey","R16",0,"1-2"],
 ["2026-07-06T00:00Z","Mexico","England","Estadio Azteca","Mexico City","R16",0,"2-3"],
-["2026-07-07T16:00Z","Argentina","Egypt","Mercedes-Benz Stadium","Atlanta","R16",0,null],
-["2026-07-07T20:00Z","Switzerland","Colombia","BC Place","Vancouver","R16",0,null],
-["2026-07-09T20:00Z","France","Morocco","Gillette Stadium","Foxborough","QF",0,null],
-["2026-07-10T19:00Z","R16 Match Winner","R16 Match Winner","SoFi Stadium","Los Angeles","QF",0,null],
+["2026-07-07T16:00Z","Argentina","Egypt","Mercedes-Benz Stadium","Atlanta","R16",0,"3-2"],
+["2026-07-07T20:00Z","Switzerland","Colombia","BC Place","Vancouver","R16",0,"0-0 (4-3 pen)"],
+["2026-07-09T20:00Z","France","Morocco","Gillette Stadium","Foxborough","QF",0,"2-0"],
+["2026-07-10T19:00Z","Spain","Belgium","SoFi Stadium","Los Angeles","QF",0,"2-1"],
 ["2026-07-11T21:00Z","Norway","England","Hard Rock Stadium","Miami","QF",0,null],
-["2026-07-12T01:00Z","R16 Match Winner","R16 Match Winner","Arrowhead Stadium","Kansas City","QF",0,null],
-["2026-07-14T19:00Z","QF Winner","QF Winner","AT&T Stadium","Arlington","SF",0,null],
+["2026-07-12T01:00Z","Argentina","Switzerland","Arrowhead Stadium","Kansas City","QF",0,null],
+["2026-07-14T19:00Z","France","Spain","AT&T Stadium","Arlington","SF",0,null],
 ["2026-07-15T19:00Z","QF Winner","QF Winner","Mercedes-Benz Stadium","Atlanta","SF",0,null],
 ["2026-07-18T21:00Z","3rd Place TBD","3rd Place TBD","Hard Rock Stadium","Miami","3P",0,null],
 ["2026-07-19T19:00Z","Champion TBD","Champion TBD","MetLife Stadium","New Jersey","F",0,null],
@@ -2795,6 +2795,21 @@ function renderBracket() {
   }
   window._bracketResults16 = matchResult16;
 
+  // ── PRE-COMPUTE QF RESULTS (advance winners into the SF ring) ──
+  const qfm = M.filter(m => m[5]==='QF');
+  const matchResultQF = {};
+  for (let i = 0; i < 4; i++) {
+    const resA = matchResult16[2*i], resB = matchResult16[2*i+1];
+    if (!resA || !resB) continue;
+    const qfmatch = qfm.find(m =>
+      (m[1]===resA.winner && m[2]===resB.winner) ||
+      (m[1]===resB.winner && m[2]===resA.winner));
+    if (!qfmatch) continue;
+    const resQF = parseMatchResult(qfmatch[7], qfmatch[1], qfmatch[2]);
+    if (resQF) matchResultQF[i] = resQF;
+  }
+  window._bracketResultsQF = matchResultQF;
+
   // Helper: trim line endpoints to circle edges
   const WR = NR; // winner node same size as team circles
   const tl = (x1,y1,x2,y2,r1,r2) => {
@@ -2838,16 +2853,24 @@ function renderBracket() {
   // R16 → QF
   for (let i = 0; i < 4; i++) {
     const aj1=A(8*i+1.5), aj2=A(8*i+5.5), aqf=A(8*i+3.5);
-    const r16aR = matchResult16[2*i]   ? WR16+2+RBUF : DOT16;
-    const r16bR = matchResult16[2*i+1] ? WR16+2+RBUF : DOT16;
-    p.push(ln(tl(px(R16,aj1),py(R16,aj1), px(QF,aqf),py(QF,aqf), r16aR, DOT_QF), 1.4, 0.72));
-    p.push(ln(tl(px(R16,aj2),py(R16,aj2), px(QF,aqf),py(QF,aqf), r16bR, DOT_QF), 1.4, 0.72));
+    const resA = matchResult16[2*i], resB = matchResult16[2*i+1];
+    const resQF = matchResultQF[i];
+    const r16aR = resA ? WR16+2+RBUF : DOT16;
+    const r16bR = resB ? WR16+2+RBUF : DOT16;
+    const endRQF = resQF ? WR+2+RBUF : DOT_QF;
+    const style1 = resQF && resA ? (resQF.winner === resA.winner ? [1.8,0.9,'#f0c860'] : [0.9,0.28,'#5a5040']) : [1.4,0.72];
+    const style2 = resQF && resB ? (resQF.winner === resB.winner ? [1.8,0.9,'#f0c860'] : [0.9,0.28,'#5a5040']) : [1.4,0.72];
+    p.push(ln(tl(px(R16,aj1),py(R16,aj1), px(QF,aqf),py(QF,aqf), r16aR, endRQF), style1[0], style1[1], style1[2]));
+    p.push(ln(tl(px(R16,aj2),py(R16,aj2), px(QF,aqf),py(QF,aqf), r16bR, endRQF), style2[0], style2[1], style2[2]));
   }
   // QF → SF
   for (let i = 0; i < 2; i++) {
     const aqf1=A(16*i+3.5), aqf2=A(16*i+11.5), asf=A(16*i+7.5);
-    p.push(ln(tl(px(QF,aqf1),py(QF,aqf1), px(SF,asf),py(SF,asf), DOT_QF, DOT_SF), 1.5, 0.75));
-    p.push(ln(tl(px(QF,aqf2),py(QF,aqf2), px(SF,asf),py(SF,asf), DOT_QF, DOT_SF), 1.5, 0.75));
+    const resQFa = matchResultQF[2*i], resQFb = matchResultQF[2*i+1];
+    const qfaR = resQFa ? WR+2+RBUF : DOT_QF;
+    const qfbR = resQFb ? WR+2+RBUF : DOT_QF;
+    p.push(ln(tl(px(QF,aqf1),py(QF,aqf1), px(SF,asf),py(SF,asf), qfaR, DOT_SF), 1.5, 0.75));
+    p.push(ln(tl(px(QF,aqf2),py(QF,aqf2), px(SF,asf),py(SF,asf), qfbR, DOT_SF), 1.5, 0.75));
   }
   // SF → trophy
   for (let i = 0; i < 2; i++) {
@@ -2879,8 +2902,9 @@ function renderBracket() {
     const res16 = matchResult16[i];
     if (res16) {
       const wcc = CC[res16.winner];
-      p.push(`<g style="cursor:pointer" onmouseenter="showR16WinnerTip(event,${i})" onmouseleave="hideBracketTip()" onclick="showR16WinnerTip(event,${i})">`);
-      p.push(`<circle cx="${f(cx3)}" cy="${f(cy3)}" r="${WR16+2}" fill="#1e1608" stroke="${LC}" stroke-width="2"/>`);
+      const superseded16 = !!matchResultQF[Math.floor(i/2)];
+      p.push(`<g style="cursor:pointer;opacity:${superseded16 ? '0.16' : '1'}" onmouseenter="showR16WinnerTip(event,${i})" onmouseleave="hideBracketTip()" onclick="showR16WinnerTip(event,${i})">`);
+      p.push(`<circle cx="${f(cx3)}" cy="${f(cy3)}" r="${WR16+2}" fill="#1e1608" stroke="${superseded16 ? '#6b5a28' : LC}" stroke-width="2"/>`);
       if (wcc) p.push(`<image href="https://flagcdn.com/w80/${wcc}.png" x="${f(cx3-WR16)}" y="${f(cy3-WR16)}" width="${2*WR16}" height="${2*WR16}" clip-path="url(#fc)" preserveAspectRatio="xMidYMid slice"/>`);
       p.push(`</g>`);
     } else {
@@ -2889,7 +2913,17 @@ function renderBracket() {
   }
   for (let i = 0; i < 4; i++) {
     const aqf = A(8*i+3.5);
-    p.push(`<circle cx="${f(px(QF,aqf))}" cy="${f(py(QF,aqf))}" r="6" fill="${LC}" opacity="0.9"/>`);
+    const cx4 = px(QF,aqf), cy4 = py(QF,aqf);
+    const resQF = matchResultQF[i];
+    if (resQF) {
+      const wcc = CC[resQF.winner];
+      p.push(`<g style="cursor:pointer" onmouseenter="showQFWinnerTip(event,${i})" onmouseleave="hideBracketTip()" onclick="showQFWinnerTip(event,${i})">`);
+      p.push(`<circle cx="${f(cx4)}" cy="${f(cy4)}" r="${WR+2}" fill="#1e1608" stroke="${LC}" stroke-width="2"/>`);
+      if (wcc) p.push(`<image href="https://flagcdn.com/w80/${wcc}.png" x="${f(cx4-WR)}" y="${f(cy4-WR)}" width="${2*WR}" height="${2*WR}" clip-path="url(#fc)" preserveAspectRatio="xMidYMid slice"/>`);
+      p.push(`</g>`);
+    } else {
+      p.push(`<circle cx="${f(cx4)}" cy="${f(cy4)}" r="6" fill="${LC}" opacity="0.9"/>`);
+    }
   }
   for (let i = 0; i < 2; i++) {
     const asf = A(16*i+7.5);
@@ -3088,6 +3122,54 @@ function showR16WinnerTip(evt, i) {
     <div class="match-tip-meta">
       <span class="match-tip-date">${qf ? fmtDate(qf[0])+' · '+fmtTime(qf[0]) : 'Date TBD'}</span><br>
       ${qf ? qf[3]+', '+qf[4] : ''}
+    </div>`;
+  document.getElementById('matchTip').style.display = 'block';
+  moveBracketTip(evt);
+}
+
+function showQFWinnerTip(evt, i) {
+  const resultsQF = window._bracketResultsQF || {};
+  const sfm = M.filter(m => m[5]==='SF');
+
+  const thisRes = resultsQF[i];
+  if (!thisRes) return;
+
+  const sf_i    = Math.floor(i / 2);
+  const sf      = sfm[sf_i];
+  const pairI   = i ^ 1;
+  const pairRes = resultsQF[pairI];
+
+  const wFlag = FLAG[thisRes.winner] || '';
+  const scoreEl = sf && sf[7] != null
+    ? `<span class="match-tip-score">${sf[7]}</span>`
+    : `<span class="match-tip-vs">VS</span>`;
+
+  const leftHtml = `<div style="display:flex;align-items:center;gap:7px;min-width:0">
+    <span style="font-size:1.4rem;flex-shrink:0">${wFlag}</span>
+    <strong style="white-space:nowrap">${thisRes.winner}</strong>
+  </div>`;
+
+  let rightHtml;
+  if (pairRes) {
+    const oFlag = FLAG[pairRes.winner] || '';
+    rightHtml = `<div style="display:flex;align-items:center;gap:7px;justify-content:flex-end">
+      <strong style="white-space:nowrap">${pairRes.winner}</strong>
+      <span style="font-size:1.4rem;flex-shrink:0">${oFlag}</span>
+    </div>`;
+  } else {
+    rightHtml = `<span style="color:#4a6080">TBD</span>`;
+  }
+
+  document.getElementById('matchTip').innerHTML = `
+    <div class="match-tip-round">Semi-Final</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0">
+      ${leftHtml}
+      ${scoreEl}
+      ${rightHtml}
+    </div>
+    <div class="match-tip-meta">
+      <span class="match-tip-date">${sf ? fmtDate(sf[0])+' · '+fmtTime(sf[0]) : 'Date TBD'}</span><br>
+      ${sf ? sf[3]+', '+sf[4] : ''}
     </div>`;
   document.getElementById('matchTip').style.display = 'block';
   moveBracketTip(evt);
